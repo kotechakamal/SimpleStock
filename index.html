@@ -100,13 +100,6 @@
               </select>
               <i data-lucide="globe" class="w-3.5 h-3.5 text-slate-500 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none"></i>
             </div>
-
-            <!-- Settings Gear Button -->
-            <button id="openSettingsBtn" type="button" title="API Key Settings"
-              class="relative w-8.5 h-8.5 p-2 rounded-xl bg-slate-100 hover:bg-slate-200/80 text-slate-700 flex items-center justify-center active:scale-95 transition">
-              <i data-lucide="settings" class="w-4 h-4"></i>
-              <span id="apiKeyDot" class="hidden absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-emerald-500 ring-2 ring-white"></span>
-            </button>
           </div>
         </div>
 
@@ -164,9 +157,6 @@
           <i data-lucide="alert-circle" class="w-4 h-4 shrink-0 mt-0.5"></i>
           <div class="flex-1">
             <span id="toastText"></span>
-            <button id="toastActionBtn" type="button" class="hidden mt-1.5 block text-[11px] font-bold underline text-rose-900 hover:text-rose-700">
-              Open Settings to add API Key →
-            </button>
           </div>
         </div>
 
@@ -298,11 +288,19 @@
             </button>
 
             <!-- Collapsible Body -->
-            <div id="detailsContent" class="accordion-content max-h-0 opacity-0">
+            <div id="detailsContent" class="accordion-content opacity-100" style="max-height: none;">
               <div class="px-4 pb-4 pt-1 space-y-4 border-t border-slate-100">
+                <!-- Download Report Action Bar -->
+                <div class="flex justify-end pt-2">
+                  <button id="downloadReportBtn" type="button"
+                    class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold active:scale-95 transition shadow-sm">
+                    <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                    <span>Download Report</span>
+                  </button>
+                </div>
 
                 <!-- Grid of Layman-Friendly Metric Cards -->
-                <div id="metricsGrid" class="grid grid-cols-1 gap-2.5 pt-2">
+                <div id="metricsGrid" class="grid grid-cols-1 gap-2.5">
                   <!-- Populated via JS -->
                 </div>
 
@@ -348,72 +346,6 @@
         </footer>
 
       </main>
-    </div>
-  </div>
-
-  <!-- Settings Modal for Gemini API Key -->
-  <div id="settingsModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
-    <div class="w-full max-w-[380px] bg-white rounded-3xl shadow-2xl border border-slate-100 overflow-hidden fade-up">
-      <div class="px-5 pt-5 pb-3 flex items-center justify-between border-b border-slate-100">
-        <div class="flex items-center gap-2">
-          <div class="w-8 h-8 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center">
-            <i data-lucide="key-round" class="w-4 h-4"></i>
-          </div>
-          <div>
-            <h2 class="text-sm font-extrabold text-slate-900">API Key Settings</h2>
-            <p class="text-[11px] text-slate-500">Enable live search for any stock</p>
-          </div>
-        </div>
-        <button id="closeSettingsBtn" type="button" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition">
-          <i data-lucide="x" class="w-4 h-4"></i>
-        </button>
-      </div>
-
-      <div class="p-5 space-y-4">
-        <p class="text-xs text-slate-600 leading-relaxed">
-          Your key is saved <strong>only on your device</strong> (in localStorage). When you open this HTML file standalone, SimpleStock uses it to fetch live AI reports in any language.
-        </p>
-
-        <div class="space-y-1.5">
-          <label for="apiKeyInput" class="block text-[11px] font-bold uppercase tracking-wide text-slate-500">Gemini API Key</label>
-          <div class="relative flex items-center">
-            <input id="apiKeyInput" type="password" placeholder="Paste AIzaSy... key here"
-              class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl pl-3 pr-10 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500" />
-            <button id="toggleKeyVisBtn" type="button" title="Show/Hide Key"
-              class="absolute right-2.5 text-slate-400 hover:text-slate-700 p-1">
-              <i id="keyEyeIcon" data-lucide="eye" class="w-4 h-4"></i>
-            </button>
-          </div>
-          <p class="text-[11px] text-slate-500">
-            Get a free key from <a href="https://aistudio.google.com" target="_blank" rel="noopener noreferrer" class="font-semibold text-emerald-600 hover:underline">Google AI Studio (aistudio.google.com)</a>.
-          </p>
-        </div>
-
-        <div class="space-y-1.5">
-          <label for="modelSelect" class="block text-[11px] font-bold uppercase tracking-wide text-slate-500">Model</label>
-          <select id="modelSelect" class="w-full text-xs font-semibold bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500">
-            <option value="gemini-2.0-flash">gemini-2.0-flash (Recommended)</option>
-            <option value="gemini-1.5-flash">gemini-1.5-flash (Fallback)</option>
-            <option value="gemini-2.5-flash">gemini-2.5-flash</option>
-            <option value="gemini-3-flash-preview">gemini-3-flash-preview</option>
-          </select>
-        </div>
-
-        <div id="settingsSavedMsg" class="hidden text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2">
-          API key saved on this device!
-        </div>
-
-        <div class="flex items-center gap-2 pt-1">
-          <button id="clearKeyBtn" type="button"
-            class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold active:scale-95 transition">
-            Clear
-          </button>
-          <button id="saveKeyBtn" type="button"
-            class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm active:scale-95 transition">
-            Save Key
-          </button>
-        </div>
-      </div>
     </div>
   </div>
 
@@ -765,16 +697,13 @@
     };
 
     // App State
-    const API_KEY_STORAGE = "simplestock_gemini_key";
-    const MODEL_STORAGE = "simplestock_gemini_model";
     const CACHE_STORAGE = "simplestock_report_cache_v1";
     let currentLang = "English";
     let currentReport = JIOFIN_DEMO.English;
-    let isDetailsOpen = false;
+    let isDetailsOpen = true;
     let isSpeaking = false;
     let reportCache = {};
     try { reportCache = JSON.parse(localStorage.getItem(CACHE_STORAGE) || "{}"); } catch { reportCache = {}; }
-    let cachedModels = null;
     const langSelect = document.getElementById("langSelect");
     const customLangWrap = document.getElementById("customLangWrap");
     const customLangInput = document.getElementById("customLangInput");
@@ -786,7 +715,6 @@
     const voiceStatusText = document.getElementById("voiceStatusText");
     const toastBanner = document.getElementById("toastBanner");
     const toastText = document.getElementById("toastText");
-    const toastActionBtn = document.getElementById("toastActionBtn");
     const loadingState = document.getElementById("loadingState");
     const reportContainer = document.getElementById("reportContainer");
     const toggleDetailsBtn = document.getElementById("toggleDetailsBtn");
@@ -794,100 +722,15 @@
     const chevronIcon = document.getElementById("chevronIcon");
     const readAloudBtn = document.getElementById("readAloudBtn");
 
-    // Settings Modal Elements
-    const openSettingsBtn = document.getElementById("openSettingsBtn");
-    const closeSettingsBtn = document.getElementById("closeSettingsBtn");
-    const settingsModal = document.getElementById("settingsModal");
-    const apiKeyInput = document.getElementById("apiKeyInput");
-    const apiKeyDot = document.getElementById("apiKeyDot");
-    const toggleKeyVisBtn = document.getElementById("toggleKeyVisBtn");
-    const keyEyeIcon = document.getElementById("keyEyeIcon");
-    const modelSelect = document.getElementById("modelSelect");
-    const saveKeyBtn = document.getElementById("saveKeyBtn");
-    const clearKeyBtn = document.getElementById("clearKeyBtn");
-    const settingsSavedMsg = document.getElementById("settingsSavedMsg");
-
-    // Settings Helpers
-    function getSavedApiKey() {
-      try { return localStorage.getItem(API_KEY_STORAGE) || ""; } catch { return ""; }
-    }
-    function getSavedModel() {
-      try { return localStorage.getItem(MODEL_STORAGE) || "gemini-2.0-flash"; } catch { return "gemini-2.0-flash"; }
-    }
-    function updateApiKeyIndicator() {
-      if (getSavedApiKey().trim()) {
-        apiKeyDot.classList.remove("hidden");
-      } else {
-        apiKeyDot.classList.add("hidden");
-      }
-    }
-    function openSettings() {
-      apiKeyInput.value = getSavedApiKey();
-      modelSelect.value = getSavedModel();
-      settingsSavedMsg.classList.add("hidden");
-      settingsModal.classList.remove("hidden");
-      lucide.createIcons();
-    }
-    function closeSettings() {
-      settingsModal.classList.add("hidden");
-    }
-
-    openSettingsBtn.addEventListener("click", openSettings);
-    closeSettingsBtn.addEventListener("click", closeSettings);
-    toastActionBtn.addEventListener("click", openSettings);
-    settingsModal.addEventListener("click", (e) => {
-      if (e.target === settingsModal) closeSettings();
-    });
-
-    toggleKeyVisBtn.addEventListener("click", () => {
-      const isHidden = apiKeyInput.type === "password";
-      apiKeyInput.type = isHidden ? "text" : "password";
-      keyEyeIcon.setAttribute("data-lucide", isHidden ? "eye-off" : "eye");
-      lucide.createIcons();
-    });
-
-    saveKeyBtn.addEventListener("click", () => {
-      const val = apiKeyInput.value.trim();
-      try {
-        if (val) {
-          localStorage.setItem(API_KEY_STORAGE, val);
-        } else {
-          localStorage.removeItem(API_KEY_STORAGE);
-        }
-        localStorage.setItem(MODEL_STORAGE, modelSelect.value);
-      } catch (e) {
-        showToast("Browser blocked localStorage access.");
-      }
-      updateApiKeyIndicator();
-      settingsSavedMsg.textContent = val ? "API key saved on this device!" : "API key cleared.";
-      settingsSavedMsg.classList.remove("hidden");
-      setTimeout(() => closeSettings(), 750);
-    });
-
-    clearKeyBtn.addEventListener("click", () => {
-      apiKeyInput.value = "";
-      try { localStorage.removeItem(API_KEY_STORAGE); } catch {}
-      updateApiKeyIndicator();
-      settingsSavedMsg.textContent = "API key cleared.";
-      settingsSavedMsg.classList.remove("hidden");
-    });
-
     // Helper: Show/Hide Toast
-    function showToast(msg, showSettingsAction = false) {
+    function showToast(msg) {
       toastText.textContent = msg;
-      if (showSettingsAction) {
-        toastActionBtn.classList.remove("hidden");
-      } else {
-        toastActionBtn.classList.add("hidden");
-      }
       toastBanner.classList.remove("hidden");
-      if (!showSettingsAction) {
-        setTimeout(() => toastBanner.classList.add("hidden"), 5000);
-      }
+      setTimeout(() => toastBanner.classList.add("hidden"), 5000);
     }
 
     // =========================================================
-    // 3. Gemini API Integration for Any Stock & Any Language
+    // 3. Backend Proxy Integration (Zero API keys on client)
     // =========================================================
     function saveCache() {
       try { localStorage.setItem(CACHE_STORAGE, JSON.stringify(reportCache)); } catch {}
@@ -906,7 +749,7 @@
         return;
       }
 
-      // When hosted live (e.g., Vercel / Cloudflare), use our backend proxy directly
+      // Always fetch live report from secure backend proxy when hosted
       if (location.protocol === "http:" || location.protocol === "https:") {
         toastBanner.classList.add("hidden");
         reportContainer.classList.add("hidden");
@@ -918,218 +761,37 @@
             if (proxyData && proxyData.ticker) {
               reportCache[cacheKey] = proxyData;
               saveCache();
-              loadingState.classList.add("hidden");
-              reportContainer.classList.remove("hidden");
               applyUILanguage(language);
               renderReport(proxyData);
               return;
             }
           }
+          showToast(`Unable to load live report for "${cleanQuery}" right now. Please try again.`);
         } catch {
-          // Backend proxy unreachable; fall back below
+          showToast(`Network error while loading "${cleanQuery}". Please try again.`);
         } finally {
           loadingState.classList.add("hidden");
           reportContainer.classList.remove("hidden");
         }
+        return;
       }
 
-      const apiKey = getSavedApiKey().replace(/["'\s]+/g, "");
-      // Instant offline demo load if JIOFIN in EN/HI/GU (or no key saved)
-      if ((upper === "JIOFIN" || upper === "JIO FINANCIAL" || upper === "JIO FINANCIAL SERVICES") && JIOFIN_DEMO[language] && !apiKey) {
+      // Built-in instant reports for standalone/preview mode
+      if ((upper === "JIOFIN" || upper === "JIO FINANCIAL" || upper === "JIO FINANCIAL SERVICES") && JIOFIN_DEMO[language]) {
         toastBanner.classList.add("hidden");
         applyUILanguage(language);
         renderReport(JIOFIN_DEMO[language]);
         return;
       }
 
-      // Instant offline fallback for built-in stocks when no API key is saved
-      if (!apiKey && BUILTIN_STOCKS[upper]) {
+      if (BUILTIN_STOCKS[upper]) {
         toastBanner.classList.add("hidden");
         applyUILanguage(language);
         renderReport(BUILTIN_STOCKS[upper].English);
-        if (language !== "English") {
-          showToast(`Showing built-in English report for ${upper}. Add your Gemini API key in Settings for live ${language} translation.`, true);
-        }
         return;
       }
 
-      // If still no API key for an uncached stock, prompt the user to open Settings
-      if (!apiKey) {
-        showToast(`No Gemini API key saved yet. Add your key in Settings to run live reports for "${cleanQuery}".`, true);
-        return;
-      }
-
-      const preferredModel = getSavedModel() || "gemini-2.0-flash";
-      const modelQueue = [
-        preferredModel,
-        "gemini-2.0-flash",
-        "gemini-1.5-flash",
-        "gemini-2.5-flash"
-      ].filter((m, idx, arr) => arr.indexOf(m) === idx);
-
-      const prompt = `Create a very simple, beginner-friendly (layman) stock research report for: "${cleanQuery}".
-Use Google Search to fetch the CURRENT live share price, latest quarterly results, P/E, P/B, Market Cap, Debt-to-Equity, ROE, and recent news as of today.
-Write ALL text values inside the JSON strictly in the "${language}" language (use native script for Indian languages like Gujarati, Hindi, Marathi, Tamil, Telugu, Bengali).
-Keep every sentence short, clear, and free of confusing jargon. Do NOT guess old prices—use the latest verified market price.
-
-Return valid JSON matching the schema.`;
-
-      const jsonInstructions = `${prompt}
-Return ONLY a raw JSON object (no markdown fences) with these exact keys:
-{
-  "ticker": "string",
-  "name": "string",
-  "date": "string",
-  "price": "string",
-  "freshEntry": { "action": "BUY or WAIT or AVOID", "hint": "short string", "tone": "green or amber or red" },
-  "alreadyBought": { "action": "HOLD or ADD or EXIT", "hint": "short string", "tone": "green or amber or red" },
-  "rating": 7.5,
-  "summary": "string",
-  "whatTheyDo": "string",
-  "goodThing": "string",
-  "risk": "string",
-  "metrics": [{ "label": "string", "value": "string", "explanation": "string" }],
-  "bullCase": "string",
-  "bearCase": "string",
-  "watchNext": "string"
-}`;
-
-      const payloadWithSearch = {
-        contents: [{ parts: [{ text: jsonInstructions }] }],
-        tools: [{ google_search: {} }]
-      };
-
-      const payloadFallback = {
-        contents: [{ parts: [{ text: jsonInstructions }] }],
-        generationConfig: {
-          responseMimeType: "application/json"
-        }
-      };
-
-      toastBanner.classList.add("hidden");
-      reportContainer.classList.add("hidden");
-      loadingState.classList.remove("hidden");
-
-      let data = null;
-      let lastError = "";
-      const triedModels = new Set();
-
-      async function fetchWithTimeout(url, options = {}, timeoutMs = 12000) {
-        const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), timeoutMs);
-        try {
-          return await fetch(url, { ...options, signal: controller.signal });
-        } finally {
-          clearTimeout(timer);
-        }
-      }
-
-      async function tryGenerateWithModel(model) {
-        triedModels.add(model);
-        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-        const response = await fetchWithTimeout(apiUrl, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payloadWithSearch)
-        }, 20000);
-
-        if (response.status === 404) {
-          lastError = `Model "${model}" unavailable.`;
-          return "retry";
-        }
-        if (response.status === 503 || response.status === 429) {
-          lastError = "High demand on live AI right now.";
-          return "retry";
-        }
-        if (!response.ok) {
-          let detail = "";
-          try {
-            const errJson = await response.json();
-            detail = errJson?.error?.message || "";
-          } catch {}
-          lastError = detail || `Could not reach live AI (HTTP ${response.status}).`;
-          return "error";
-        }
-        const result = await response.json();
-        const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text || "";
-        if (!rawText) throw new Error("Empty response from AI");
-        const cleaned = rawText.replace(/```json|```/gi, "").trim();
-        const jsonMatch = cleaned.match(/\{[\s\S]*\}/);
-        if (!jsonMatch) throw new Error("Invalid JSON format from AI");
-        data = JSON.parse(jsonMatch[0]);
-        return "ok";
-      }
-
-      // First ask Google's API once per session which real text models this key supports
-      let discoveredModels = cachedModels || [];
-      if (!cachedModels) {
-        try {
-          const listRes = await fetchWithTimeout(
-            `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`,
-            {},
-            8000
-          );
-          if (listRes.ok) {
-            const listJson = await listRes.json();
-            const isTextModel = (name) =>
-              name.startsWith("gemini-") &&
-              !/(tts|audio|image|imagen|embed|veo|aqa|robotics|computer-use|transcribe|thinking)/i.test(name);
-
-            discoveredModels = (listJson.models || [])
-              .filter(m => (m.supportedGenerationMethods || []).includes("generateContent"))
-              .map(m => (m.name || "").replace(/^models\//, ""))
-              .filter(name => name && isTextModel(name))
-              .sort((a, b) => {
-                const score = (n) =>
-                  (n.includes("flash") ? 0 : n.includes("pro") ? 1 : 2) +
-                  (n.includes("preview") || n.includes("exp") ? 0.5 : 0);
-                return score(a) - score(b);
-              });
-            cachedModels = discoveredModels;
-          } else {
-            lastError = `ListModels HTTP ${listRes.status}: Check your API key.`;
-          }
-        } catch (e) {
-          lastError = e.name === "AbortError"
-            ? "Request timed out. Check your internet connection or open this HTML file directly on your device."
-            : "Network or sandbox block. Open this HTML file directly on your device with a valid API key.";
-        }
-      }
-
-      const finalQueue = discoveredModels.length > 0 ? discoveredModels : modelQueue;
-      for (const model of finalQueue.slice(0, 2)) {
-        try {
-          const status = await tryGenerateWithModel(model);
-          if (status === "ok" || status === "error") break;
-          await new Promise(r => setTimeout(r, 3000));
-        } catch (err) {
-          lastError = err.name === "AbortError"
-            ? "Live lookup timed out. Please try again in a moment."
-            : "Network or sandbox block. Open this HTML file directly on your device with a valid API key.";
-          break;
-        }
-      }
-
-      if (!data && lastError.includes("High demand")) {
-        lastError = "Live AI is temporarily busy (rate limit). Wait a few seconds and tap Check again.";
-      }
-
-      // Graceful built-in fallback if API call still failed for a known stock
-      if (!data && BUILTIN_STOCKS[upper]) {
-        data = BUILTIN_STOCKS[upper].English;
-        showToast(`Showing instant report for ${upper} (live refresh busy right now).`, false);
-      } else if (!data && lastError) {
-        showToast(lastError, true);
-      }
-
-      loadingState.classList.add("hidden");
-      reportContainer.classList.remove("hidden");
-
-      if (data) {
-        reportCache[cacheKey] = data;
-        saveCache();
-        renderReport(data);
-      }
+      showToast(`Live reports are available on the live web app for "${cleanQuery}".`);
     }
 
     // =========================================================
@@ -1234,7 +896,9 @@ Return ONLY a raw JSON object (no markdown fences) with these exact keys:
 
       // Recalculate accordion height if already open
       if (isDetailsOpen) {
-        detailsContent.style.maxHeight = detailsContent.scrollHeight + "px";
+        detailsContent.style.maxHeight = "none";
+        detailsContent.style.opacity = "1";
+        chevronIcon.style.transform = "rotate(180deg)";
       }
 
       // Highlight active chip
@@ -1292,7 +956,7 @@ Return ONLY a raw JSON object (no markdown fences) with these exact keys:
     toggleDetailsBtn.addEventListener("click", () => {
       isDetailsOpen = !isDetailsOpen;
       if (isDetailsOpen) {
-        detailsContent.style.maxHeight = detailsContent.scrollHeight + "px";
+        detailsContent.style.maxHeight = "none";
         detailsContent.style.opacity = "1";
         chevronIcon.style.transform = "rotate(180deg)";
       } else {
@@ -1301,6 +965,55 @@ Return ONLY a raw JSON object (no markdown fences) with these exact keys:
         chevronIcon.style.transform = "rotate(0deg)";
       }
     });
+
+    // Event Listener: Download Full Report
+    const downloadReportBtn = document.getElementById("downloadReportBtn");
+    if (downloadReportBtn) {
+      downloadReportBtn.addEventListener("click", () => {
+        if (!currentReport) return;
+        const r = currentReport;
+        const metricsText = (r.metrics || [])
+          .map(m => `- ${m.label}: ${m.value} (${m.explanation})`)
+          .join("\n");
+
+        const content = [
+          `SimpleStock Research Report`,
+          `==========================`,
+          `Stock: ${r.name} (${r.ticker})`,
+          `Date: ${r.date || "Today"}`,
+          `Price: ${r.price}`,
+          `Fresh Entry: ${r.freshEntry?.action || ""} — ${r.freshEntry?.hint || ""}`,
+          `If Already Bought: ${r.alreadyBought?.action || ""} — ${r.alreadyBought?.hint || ""}`,
+          `Beginner Score: ${r.rating} / 10`,
+          ``,
+          `IN SIMPLE WORDS:`,
+          `${r.summary}`,
+          ``,
+          `What They Do: ${r.whatTheyDo}`,
+          `Good Thing Right Now: ${r.goodThing}`,
+          `Main Risk / Catch: ${r.risk}`,
+          ``,
+          `KEY FUNDAMENTALS:`,
+          metricsText,
+          ``,
+          `Bull Case: ${r.bullCase}`,
+          `Bear Case: ${r.bearCase}`,
+          `What To Watch Next: ${r.watchNext}`,
+          ``,
+          `Disclaimer: Educational and informational purposes only. Not personalized financial advice.`
+        ].join("\n");
+
+        const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `${(r.ticker || "stock").toUpperCase()}_SimpleStock_Report.txt`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      });
+    }
 
     // =========================================================
     // 5. Voice Search (Web Speech API)
@@ -1413,7 +1126,6 @@ Return ONLY a raw JSON object (no markdown fences) with these exact keys:
     // =========================================================
     // 7. Initial Boot
     // =========================================================
-    updateApiKeyIndicator();
     applyUILanguage("English");
     renderReport(JIOFIN_DEMO.English);
   </script>
