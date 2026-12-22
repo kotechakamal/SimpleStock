@@ -5,6 +5,44 @@
 
 const serverCache = new Map();
 const CACHE_TTL_MS = 15 * 60 * 1000; // 15 minutes
+let cachedTextModels = null;
+
+async function getAvailableTextModels(apiKey) {
+  if (cachedTextModels && cachedTextModels.length > 0) return cachedTextModels;
+  try {
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`
+    );
+    if (!res.ok) return ["gemini-2.0-flash", "gemini-1.5-flash", "gemini-2.5-flash"];
+    const json = await res.json();
+    const list = (json.models || [])
+      .filter((m) => (m.supportedGenerationMethods || []).includes("generateContent"))
+      .map((m) => m.name.replace(/^models\//, ""))
+      .filter((name) => {
+        const lower = name.toLowerCase();
+        return (
+          lower.startsWith("gemini") &&
+          !lower.includes("tts") &&
+          !lower.includes("audio") &&
+          !lower.includes("image") &&
+          !lower.includes("embed") &&
+          !lower.includes("vision") &&
+          !lower.includes("learnlm")
+        );
+      });
+
+    // Prioritize fast general-purpose Flash models first
+    list.sort((a, b) => {
+      const score = (n) => (n.includes("flash") ? 0 : n.includes("pro") ? 1 : 2);
+      return score(a) - score(b);
+    });
+
+    cachedTextModels = list.length > 0 ? list.slice(0, 6) : ["gemini-2.0-flash", "gemini-1.5-flash"];
+    return cachedTextModels;
+  } catch {
+    return ["gemini-2.0-flash", "gemini-1.5-flash", "gemini-2.5-flash"];
+  }
+}
 
 async function fetchYahooQuote(symbol) {
   const clean = symbol.trim().toUpperCase().replace(/[^A-Z0-9.\-]/g, "");
@@ -69,8 +107,8 @@ export default async function handler(req, res) {
   const cleanTicker = (quote?.symbol || stock).replace(/\.(NS|BO)$/i, "").toUpperCase();
   const todayStr = new Date().toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
 
-  // Helper: Always return real live Yahoo Finance data if AI is busy/unavailable
-  const buildLiveDataFallback = (reason = "") => ({
+  // Helper: Always return clean retail-friendly live Yahoo Finance data if AI is busy/unavailable
+  const buildLiveDataFallback = () => ({
     ticker: cleanTicker,
     name: quote?.shortName || cleanTicker,
     date: todayStr,
@@ -79,11 +117,11 @@ export default async function handler(req, res) {
     alreadyBought: { action: "HOLD", hint: "Review 52W range", tone: "amber" },
     rating: 7.0,
     summary: quote
-      ? `${quote.shortName || cleanTicker} is currently trading at ${exactPrice} on ${quote.exchangeName || "NSE"} (52-week range: ${range52W}).${reason ? ` (${reason})` : ""}`
-      : `Live market data loaded for ${cleanTicker}.${reason ? ` (${reason})` : ""}`,
+      ? `${quote.shortName || cleanTicker} is currently trading at ${exactPrice} on ${quote.exchangeName || "NSE"} (52-week range: ${range52W}).`
+      : `Live market data loaded for ${cleanTicker}.`,
     whatTheyDo: `Publicly listed company (${cleanTicker}) trading on ${quote?.exchangeName || "NSE/BSE"}.`,
     goodThing: `Exact live market price fetched directly from Yahoo Finance (${exactPrice}).`,
-    risk: reason || "Full AI explanation is temporarily unavailable.",
+    risk: "Full AI summary is temporarily busy. Please try again in a moment.",
     metrics: [
       { label: "Live Price", value: exactPrice, explanation: `Latest trading price on ${quote?.exchangeName || "NSE"}.` },
       { label: "52-Week Range", value: range52W, explanation: "Lowest and highest price over the last year." },
@@ -96,7 +134,7 @@ export default async function handler(req, res) {
 
   const apiKey = (process.env.GEMINI_API_KEY || "").trim();
   if (!apiKey) {
-    return res.status(200).json(buildLiveDataFallback("GEMINI_API_KEY not set in Vercel Environment Variables"));
+    return res.status(200).json(buildLiveDataFallback());
   }
 
   // 2. Ask Gemini ONLY to write simple layman explanation using exact data
@@ -136,8 +174,7 @@ Return ONLY raw JSON (no markdown fences) with these exact keys:
 }`;
 
   try {
-    const models = ["gemini-2.0-flash", "gemini-1.5-flash", "gemini-2.5-flash"];
-    let lastReason = "";
+    const models = await getAvailableTextModels(apiKey);
 
     for (const model of models) {
       const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
@@ -151,7 +188,6 @@ Return ONLY raw JSON (no markdown fences) with these exact keys:
       });
 
       if (!aiRes.ok) {
-        lastReason = `${model}: HTTP ${aiRes.status}`;
         continue;
       }
 
@@ -160,7 +196,6 @@ Return ONLY raw JSON (no markdown fences) with these exact keys:
       const cleaned = rawText.replace(/```json|```/gi, "").trim();
       const jsonMatch = cleaned.match(/\{[\s\S]*\}/);
       if (!jsonMatch) {
-        lastReason = `${model}: Invalid JSON response`;
         continue;
       }
       const report = JSON.parse(jsonMatch[0]);
@@ -172,9 +207,9 @@ Return ONLY raw JSON (no markdown fences) with these exact keys:
       return res.status(200).json(report);
     }
 
-    // If all Gemini models fail, return real live price + the exact reason
-    return res.status(200).json(buildLiveDataFallback(lastReason));
-  } catch (err) {
-    return res.status(200).json(buildLiveDataFallback(err?.message || "Server error"));
+    // If all discovered models fail, return clean live price report (no ugly error text)
+    return res.status(200).json(buildLiveDataFallback());
+  } catch {
+    return res.status(200).json(buildLiveDataFallback());
   }
 }
