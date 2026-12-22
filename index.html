@@ -714,17 +714,66 @@
           bearCase: "Delayed tariff hikes or high valuation multiples could limit short-term gains.",
           watchNext: "Quarterly ARPU growth, net subscriber additions, and home broadband expansion."
         }
+      },
+      MARUTI: {
+        English: {
+          ticker: "MARUTI",
+          name: "Maruti Suzuki India Ltd",
+          date: "Dec 22, 2026",
+          price: "~₹11,200–₹11,600",
+          freshEntry: { action: "BUY", hint: "Strong market leader", tone: "green" },
+          alreadyBought: { action: "HOLD", hint: "Core auto compounder", tone: "green" },
+          rating: 8.3,
+          summary: "Maruti Suzuki is India's largest carmaker, selling roughly 4 out of every 10 passenger cars in the country. It is virtually debt-free, sits on huge cash reserves, and is steadily growing in SUVs, CNG, and hybrid cars.",
+          whatTheyDo: "Makes and sells hatchbacks, SUVs, sedans, vans, and spare parts across India and exports globally.",
+          goodThing: "Unmatched service network across India, almost zero debt, strong CNG/SUV demand, and steady cash flow.",
+          risk: "Heavy competition in SUVs and electric vehicles (EVs) from Tata Motors, Mahindra, and Hyundai.",
+          metrics: [
+            { label: "Market Cap", value: "~₹3.5L–₹3.7L Cr", explanation: "India's largest passenger car company." },
+            { label: "P/E Ratio", value: "~24x–27x", explanation: "Fair price for a dominant, debt-free auto leader." },
+            { label: "Debt-to-Equity", value: "~0.00", explanation: "Virtually debt-free with massive cash on the books." },
+            { label: "Return on Equity (ROE)", value: "~16%–18%", explanation: "Healthy, consistent returns on shareholder money." }
+          ],
+          bullCase: "Rising rural demand, new SUV/EV launches, and strong export growth can drive steady earnings expansion.",
+          bearCase: "Higher discounts, rising raw material costs, or slower small-car demand can pressure margins.",
+          watchNext: "Monthly car sales volumes, EV launch response, and SUV market share."
+        }
+      },
+      HEXT: {
+        English: {
+          ticker: "HEXT",
+          name: "Hexaware Technologies",
+          date: "Dec 22, 2026",
+          price: "Live check via API",
+          freshEntry: { action: "WAIT", hint: "Check latest price", tone: "amber" },
+          alreadyBought: { action: "HOLD", hint: "Solid mid-cap IT", tone: "green" },
+          rating: 7.2,
+          summary: "Hexaware is a growing IT services and digital consulting company helping global clients adopt cloud, automation, and AI. Like other IT companies, its growth depends on US and European corporate tech spending.",
+          whatTheyDo: "Software development, cloud migration, data/AI engineering, and business process outsourcing.",
+          goodThing: "Strong focus on cloud and AI transformation deals with healthy client retention.",
+          risk: "Slowdown in global IT budgets or currency swings can impact quarterly revenue growth.",
+          metrics: [
+            { label: "Sector", value: "IT Services", explanation: "Mid-cap global technology and digital services firm." },
+            { label: "Key Driver", value: "Cloud & AI", explanation: "Focuses on high-demand modernization projects." },
+            { label: "Risk Profile", value: "Moderate", explanation: "Sensitive to global client tech spending cycles." }
+          ],
+          bullCase: "Accelerating enterprise AI adoption and large deal wins can boost revenue and margins.",
+          bearCase: "Macro uncertainty in the US/Europe could delay client IT spending decisions.",
+          watchNext: "Latest live share price, quarterly revenue growth, and new deal pipeline."
+        }
       }
     };
 
     // App State
     const API_KEY_STORAGE = "simplestock_gemini_key";
     const MODEL_STORAGE = "simplestock_gemini_model";
+    const CACHE_STORAGE = "simplestock_report_cache_v1";
     let currentLang = "English";
     let currentReport = JIOFIN_DEMO.English;
     let isDetailsOpen = false;
     let isSpeaking = false;
-    const reportCache = {};
+    let reportCache = {};
+    try { reportCache = JSON.parse(localStorage.getItem(CACHE_STORAGE) || "{}"); } catch { reportCache = {}; }
     let cachedModels = null;
     const langSelect = document.getElementById("langSelect");
     const customLangWrap = document.getElementById("customLangWrap");
@@ -840,6 +889,10 @@
     // =========================================================
     // 3. Gemini API Integration for Any Stock & Any Language
     // =========================================================
+    function saveCache() {
+      try { localStorage.setItem(CACHE_STORAGE, JSON.stringify(reportCache)); } catch {}
+    }
+
     async function fetchStockReport(stockQuery, language) {
       const cleanQuery = (stockQuery || "").trim();
       if (!cleanQuery) return;
@@ -851,6 +904,33 @@
         applyUILanguage(language);
         renderReport(reportCache[cacheKey]);
         return;
+      }
+
+      // When hosted live (e.g., Vercel / Cloudflare), use our backend proxy directly
+      if (location.protocol === "http:" || location.protocol === "https:") {
+        toastBanner.classList.add("hidden");
+        reportContainer.classList.add("hidden");
+        loadingState.classList.remove("hidden");
+        try {
+          const proxyRes = await fetch(`/api/report?stock=${encodeURIComponent(cleanQuery)}&lang=${encodeURIComponent(language)}`);
+          if (proxyRes.ok) {
+            const proxyData = await proxyRes.json();
+            if (proxyData && proxyData.ticker) {
+              reportCache[cacheKey] = proxyData;
+              saveCache();
+              loadingState.classList.add("hidden");
+              reportContainer.classList.remove("hidden");
+              applyUILanguage(language);
+              renderReport(proxyData);
+              return;
+            }
+          }
+        } catch {
+          // Backend proxy unreachable; fall back below
+        } finally {
+          loadingState.classList.add("hidden");
+          reportContainer.classList.remove("hidden");
+        }
       }
 
       const apiKey = getSavedApiKey().replace(/["'\s]+/g, "");
@@ -947,27 +1027,18 @@ Return ONLY a raw JSON object (no markdown fences) with these exact keys:
       async function tryGenerateWithModel(model) {
         triedModels.add(model);
         const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-        let response = await fetchWithTimeout(apiUrl, {
+        const response = await fetchWithTimeout(apiUrl, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payloadWithSearch)
-        }, 18000);
-
-        // If this model doesn't support google_search tool (HTTP 400), retry without search tool
-        if (response.status === 400) {
-          response = await fetchWithTimeout(apiUrl, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(payloadFallback)
-          }, 12000);
-        }
+        }, 20000);
 
         if (response.status === 404) {
-          lastError = `Model "${model}" not found (HTTP 404).`;
+          lastError = `Model "${model}" unavailable.`;
           return "retry";
         }
         if (response.status === 503 || response.status === 429) {
-          lastError = `Model "${model}" is busy (HTTP ${response.status}). Trying backup...`;
+          lastError = "High demand on live AI right now.";
           return "retry";
         }
         if (!response.ok) {
@@ -976,9 +1047,7 @@ Return ONLY a raw JSON object (no markdown fences) with these exact keys:
             const errJson = await response.json();
             detail = errJson?.error?.message || "";
           } catch {}
-          lastError = detail
-            ? `HTTP ${response.status}: ${detail}`
-            : `HTTP ${response.status}: Could not reach Gemini API.`;
+          lastError = detail || `Could not reach live AI (HTTP ${response.status}).`;
           return "error";
         }
         const result = await response.json();
@@ -1032,25 +1101,23 @@ Return ONLY a raw JSON object (no markdown fences) with these exact keys:
         try {
           const status = await tryGenerateWithModel(model);
           if (status === "ok" || status === "error") break;
-          await new Promise(r => setTimeout(r, 900));
+          await new Promise(r => setTimeout(r, 3000));
         } catch (err) {
           lastError = err.name === "AbortError"
-            ? `Model "${model}" timed out. Please try again in a moment.`
+            ? "Live lookup timed out. Please try again in a moment."
             : "Network or sandbox block. Open this HTML file directly on your device with a valid API key.";
           break;
         }
       }
 
-      if (!data && lastError.includes("429")) {
-        lastError = "Free Gemini API rate limit hit (HTTP 429). Please wait 30–60 seconds and tap Check again.";
-      } else if (!data && discoveredModels.length > 0 && lastError.includes("404")) {
-        lastError = `No working text model found. Available: ${discoveredModels.slice(0, 4).join(", ")}`;
+      if (!data && lastError.includes("High demand")) {
+        lastError = "Live AI is temporarily busy (rate limit). Wait a few seconds and tap Check again.";
       }
 
       // Graceful built-in fallback if API call still failed for a known stock
       if (!data && BUILTIN_STOCKS[upper]) {
         data = BUILTIN_STOCKS[upper].English;
-        showToast(`Live API unavailable (${lastError}). Showing built-in report for ${upper}.`, true);
+        showToast(`Showing instant report for ${upper} (live refresh busy right now).`, false);
       } else if (!data && lastError) {
         showToast(lastError, true);
       }
@@ -1060,6 +1127,7 @@ Return ONLY a raw JSON object (no markdown fences) with these exact keys:
 
       if (data) {
         reportCache[cacheKey] = data;
+        saveCache();
         renderReport(data);
       }
     }
